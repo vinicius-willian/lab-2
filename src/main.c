@@ -12,11 +12,14 @@ typedef enum {
     INSERIR_INICIO, INSERIR_FIM, REMOVER_INICIO, REMOVER_FIM
 } Operacao;
 
+enum { DURACAO_ANIMACAO = 450 };
+
 typedef struct {
     Deque deque;
     EstadoVisual antes, depois;
     uint64_t destaque;
     Uint64 inicio_animacao;
+    float progresso;
     bool animando;
     char entrada[24];
     char mensagem[96];
@@ -40,6 +43,9 @@ static bool executar(App *app, Operacao op)
     bool insercao = op == INSERIR_INICIO || op == INSERIR_FIM;
     Extremidade lado = op == INSERIR_INICIO || op == REMOVER_INICIO ? INICIO : FIM;
     int valor;
+
+    if (app->animando)
+        return informar(app, "Aguarde a animacao terminar.");
 
     if (insercao) {
         char *fim;
@@ -72,6 +78,7 @@ static bool executar(App *app, Operacao op)
     app->erro = false;
     snprintf(app->mensagem, sizeof app->mensagem, "%s: %d", nomes[op], valor);
     app->inicio_animacao = SDL_GetTicks();
+    app->progresso = 0;
     app->animando = true;
     return true;
 }
@@ -100,8 +107,14 @@ static void tecla(App *app, SDL_Keycode tecla)
         break;
     }
     case SDLK_R:
+        if (app->animando) {
+            informar(app, "Aguarde a animacao terminar.");
+            break;
+        }
         deque_limpar(&app->deque);
-        app->depois = capturar(&app->deque);
+        app->antes = app->depois = capturar(&app->deque);
+        app->destaque = 0;
+        app->progresso = 1;
         app->entrada[0] = '\0';
         app->erro = false;
         snprintf(app->mensagem, sizeof app->mensagem, "Deque limpo.");
@@ -128,6 +141,8 @@ int main(int argc, char **argv)
     SDL_SetRenderVSync(r, 1);
     SDL_StartTextInput(janela);
     App app = {.mensagem = "Digite um valor ou escolha uma operacao."};
+    app.antes = app.depois = capturar(&app.deque);
+    app.progresso = 1;
     bool aberto = true;
 
     while (aberto) {
@@ -143,7 +158,18 @@ int main(int argc, char **argv)
             }
         }
 
-        desenhar(r, (Cena){.depois = &app.depois}, app.entrada, app.mensagem, app.erro);
+        if (app.animando) {
+            float decorrido = (float)(SDL_GetTicks() - app.inicio_animacao);
+            app.progresso = decorrido / DURACAO_ANIMACAO;
+            if (app.progresso >= 1) {
+                app.progresso = 1;
+                app.animando = false;
+            }
+        }
+
+        desenhar(r, (Cena){.antes = &app.antes, .depois = &app.depois,
+                           .destaque = app.destaque, .progresso = app.progresso},
+                 app.entrada, app.mensagem, app.erro);
         SDL_RenderPresent(r);
         SDL_Delay(8);
     }
