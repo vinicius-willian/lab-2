@@ -2,4 +2,6 @@
 /dist/
 /deps/
 /tmp/
+/SDL3/
+*.bmp
 .DS_Store

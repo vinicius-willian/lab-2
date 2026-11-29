@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "compilar",
+      "type": "shell",
+      "command": "${workspaceFolder}\\build.bat",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "executar",
+      "type": "shell",
+      "command": "${workspaceFolder}\\build\\deque.exe",
+      "dependsOn": "compilar",
+      "problemMatcher": []
+    }
+  ]
+}

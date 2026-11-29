@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Depurar o deque",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}\\build\\deque.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "compilar",
+      "MIMode": "gdb",
+      "externalConsole": false
+    }
+  ]
+}
