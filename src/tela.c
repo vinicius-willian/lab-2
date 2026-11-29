@@ -198,7 +198,9 @@ void desenhar(SDL_Renderer *r, Cena cena, const char *entrada,
         item(r, it, x, 298, realce, alfa);
     }
 
-    if (depois->tamanho) {
+    if (depois->tamanho == 1) {
+        texto(r, xd[0] - 48, 395, com_alfa(branco, p), "INICIO = FIM");
+    } else if (depois->tamanho) {
         texto(r, xd[0] - 24, 395, com_alfa(branco, p), "INICIO");
         texto(r, xd[depois->tamanho - 1] + 30, 395, com_alfa(branco, p), "FIM");
     } else {
