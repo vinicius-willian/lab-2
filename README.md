@@ -2,6 +2,8 @@
 
 Trabalho 2 de Laboratório de Programação II.
 
+Código no GitHub: <https://github.com/vinicius-willian/lab-2>.
+
 O programa simula visualmente um deque circular (lista duplamente encadeada
 com o último nó apontando para o primeiro). As operações de inserção e remoção
 nas duas extremidades são feitas com ponteiros e animadas na tela.
