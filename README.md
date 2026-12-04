@@ -80,6 +80,20 @@ operações e conferem os ponteiros de ida e volta e a circularidade.
 O relatório com a explicação da estrutura, as dificuldades e as execuções
 está em `docs/relatorio.pdf`.
 
+O fonte editável está em `docs/relatorio.tex`. Para gerar o PDF com
+[Tectonic](https://tectonic-typesetting.github.io/), execute na raiz do projeto:
+
+```sh
+tectonic docs/relatorio.tex
+```
+
+Também é possível compilar com `pdflatex`, duas vezes, dentro de `docs`.
+As imagens da pasta `docs/capturas` precisam acompanhar o arquivo `.tex`.
+
+**Validação:** os testes da estrutura foram executados no macOS e o executável
+Windows foi gerado por compilação cruzada com MinGW-w64. A execução do programa
+e do `build.bat` em um Windows real ainda precisa ser verificada.
+
 As imagens são geradas pelo programa `tools/capturas.c`, que repete as
 operações e salva a tela de cada uma:
 

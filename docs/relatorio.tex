@@ -1,0 +1,290 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\graphicspath{{capturas/}{docs/capturas/}}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf,hypcap=false}
+\lstset{language=C,basicstyle=\ttfamily\small,breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  frame=single}
+\newcommand{\captura}[3][0.82]{%
+  \begin{center}
+    \begin{minipage}{#1\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{#2}
+      \captionof{figure}{#3}
+    \end{minipage}
+  \end{center}
+}
+
+\begin{document}
+\begin{center}
+  Universidade Federal da Grande Dourados\\
+  Sistemas de Informação\\
+  Laboratório de Programação II\\
+  Professor: Vanderson Hafemann Fragal
+
+  \vspace{1cm}
+  {\Large\bfseries Trabalho 2: deque circular com SDL3}\\[0.4cm]
+  Vinicius Willian\\
+  4 de dezembro de 2026
+\end{center}
+
+\section{Objetivo e organização}
+
+O programa implementa um deque circular em C e mostra as operações em uma
+janela SDL3. É possível inserir e remover valores inteiros tanto no início
+quanto no fim. A tela representa os nós com caixas e usa setas verdes para
+o ponteiro \texttt{proximo} e azuis para \texttt{anterior}.
+
+A estrutura está em \texttt{src/deque.c} e \texttt{src/deque.h}.
+O arquivo \texttt{src/main.c} recebe os comandos do teclado e controla a
+animação. O desenho fica em \texttt{src/tela.c}. Essa separação permite
+testar a estrutura sem precisar abrir uma janela.
+
+\section{Como funciona o deque}
+
+Cada nó guarda um inteiro, dois ponteiros e um identificador:
+
+\begin{lstlisting}
+typedef struct No {
+    int valor;
+    uint64_t id;
+    struct No *proximo;
+    struct No *anterior;
+} No;
+\end{lstlisting}
+
+O deque guarda os endereços de \texttt{inicio} e \texttt{fim}, o tamanho
+e o último identificador usado. Quando está vazio, as duas pontas são
+\texttt{NULL}. Quando existe apenas um nó, seus dois ponteiros apontam
+para ele mesmo.
+
+Com mais nós, o último aponta para o primeiro por \texttt{proximo}, e o
+primeiro aponta para o último por \texttt{anterior}. Para qualquer nó,
+seguir \texttt{proximo} e depois \texttt{anterior} deve voltar ao nó de
+partida.
+
+\subsection{Inserção}
+
+Um nó é alocado com \texttt{malloc}. Se a alocação falhar, a função
+retorna \texttt{false} sem alterar a lista. No caso não vazio, o novo nó
+entra na ligação entre o fim e o início:
+
+\begin{lstlisting}
+novo->proximo = deque->inicio;
+novo->anterior = deque->fim;
+deque->fim->proximo = novo;
+deque->inicio->anterior = novo;
+\end{lstlisting}
+
+Depois disso, a operação altera \texttt{inicio} ou \texttt{fim}, conforme
+a extremidade escolhida. No caso vazio, o novo nó recebe as duas
+ligações para si mesmo e passa a ser ambas as pontas.
+
+\subsection{Remoção}
+
+A remoção escolhe a ponta solicitada. Se a lista estiver vazia, retorna
+\texttt{false}. Com mais de um nó, os vizinhos passam a se ligar
+diretamente:
+
+\begin{lstlisting}
+alvo->anterior->proximo = alvo->proximo;
+alvo->proximo->anterior = alvo->anterior;
+\end{lstlisting}
+
+A ponta correspondente é atualizada e o nó retirado é liberado com
+\texttt{free}. Se ele era o único, as duas pontas passam a ser
+\texttt{NULL}. Esse caso precisa de tratamento separado: sem isso,
+elas continuariam apontando para memória liberada.
+
+As quatro operações da estrutura têm custo \(O(1)\), pois não percorrem
+a lista. A captura e o desenho dos nós são etapas separadas e percorrem
+os elementos.
+
+\section{Controles e animação}
+
+O usuário digita um inteiro e escolhe uma operação pelo teclado:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Tecla & Ação\\
+\midrule
+A & Inserir no início\\
+D & Inserir no fim\\
+J & Remover do início\\
+L & Remover do fim\\
+R & Limpar a estrutura\\
+Backspace & Apagar o último caractere\\
+Esc & Fechar a janela\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A interface aceita até oito nós para manter as caixas legíveis.
+Esse limite pertence à visualização, não à implementação do deque.
+Entradas vazias, valores fora do intervalo de \texttt{int} e remoções
+em lista vazia são rejeitados com uma mensagem.
+
+Antes e depois de cada operação, o programa copia os valores e os
+identificadores para estados visuais. A animação usa essas cópias,
+nunca o endereço de um nó que já foi liberado. O identificador permite
+distinguir nós com valores repetidos.
+
+A transição dura 450 milissegundos. Os nós restantes mudam de posição;
+o novo nó entra pela lateral e o removido sai enquanto desaparece.
+As ligações antigas somem e as novas aparecem na segunda metade da
+transição. Inserções, remoções e limpeza ficam bloqueadas durante
+esse intervalo; o fechamento da janela continua disponível.
+
+\section{Compilação e execução}
+
+\subsection{Preparação no Windows}
+
+É necessário um MinGW-w64 de 64 bits com \texttt{gcc} no \texttt{PATH},
+além do pacote de desenvolvimento SDL3 3.2.20 para MinGW. O pacote é
+obtido em \url{https://github.com/libsdl-org/SDL/releases}.
+O tutorial fornecido mostra um pacote para Visual Studio; aqui é
+usado o pacote MinGW, correspondente ao compilador escolhido.
+
+\begin{enumerate}
+  \item Extrair o pacote SDL3 e renomear a pasta para \texttt{SDL3}
+  na raiz do projeto. O script reconhece \texttt{include},
+  \texttt{lib} e \texttt{bin} tanto nessa pasta quanto dentro de
+  \texttt{x86\_64-w64-mingw32}.
+  \item Abrir um terminal na raiz do projeto e executar
+  \texttt{build.bat}. No VS Code, \texttt{Ctrl+Shift+B} chama o mesmo
+  script.
+  \item Abrir \texttt{build\textbackslash deque.exe}. A
+  \texttt{SDL3.dll} deve permanecer na mesma pasta do executável.
+\end{enumerate}
+
+O script compila os três arquivos C e copia a DLL para a pasta
+\texttt{build}. Se o SDL estiver instalado em outro local, é possível
+definir a variável \texttt{SDL3} com o caminho antes de chamar o script.
+Para usar o pacote binário, basta extrair o ZIP completo e abrir o
+executável, mantendo a DLL ao lado dele.
+
+\subsection{O que foi verificado}
+
+O desenvolvimento e as verificações locais foram feitos no macOS.
+O executável Windows foi gerado por compilação cruzada com MinGW-w64,
+usando os cabeçalhos e a biblioteca de importação SDL3 3.2.20 para
+Windows de 64 bits. A compilação passou com as opções
+\texttt{-std=c11 -Wall -Wextra -Werror -pedantic}.
+
+\textbf{Não foi realizada execução em uma máquina Windows nesta
+verificação.} Compilar o executável não confirma o funcionamento
+da janela, do teclado e da animação nesse sistema. Também não
+confirma a execução do script \texttt{build.bat} no computador de
+apresentação. Essas verificações continuam pendentes.
+
+\section{Testes e dificuldades de implementação}
+
+O teste em \texttt{tests/deque\_test.c} executa uma sequência
+pseudoaleatória de 20.000 operações e compara o deque com um vetor.
+A semente é fixa, de modo que a sequência é reproduzível. São usados
+valores negativos, repetidos e o menor inteiro representável por
+\texttt{int}.
+
+Depois de cada operação, o teste verifica tamanho, ordem dos valores,
+ligações entre vizinhos e circularidade. Ao terminar, limpa a
+estrutura e confere o estado vazio. A execução local retornou:
+
+\begin{lstlisting}[language={}]
+20.000 operacoes conferidas com o modelo.
+\end{lstlisting}
+
+Os principais cuidados da implementação foram:
+\begin{itemize}
+  \item tratar a passagem entre lista vazia, um nó e vários nós;
+  \item liberar os nós sem usar seus endereços na animação;
+  \item distinguir valores repetidos por identificadores;
+  \item evitar duas malhas de setas sobrepostas durante o movimento;
+  \item selecionar o pacote SDL adequado ao MinGW e manter a DLL
+  junto do executável.
+\end{itemize}
+
+Esses pontos descrevem decisões e restrições do código. Não representam
+relatos de erros observados em um Windows, pois esse teste não foi
+realizado.
+
+\clearpage
+\section{Responsabilidade e repositório}
+
+O trabalho é individual, apresentado por Vinicius Willian.
+A elaboração do código, dos testes, das configurações e deste
+relatório contou com assistência de inteligência artificial.
+
+O código e os arquivos do relatório estão no repositório:
+\begin{center}
+\url{https://github.com/vinicius-willian/lab-2}
+\end{center}
+
+\section{Exemplos das operações}
+
+As páginas seguintes apresentam três inserções e três remoções em
+cada extremidade. A sequência começa vazia e termina vazia.
+
+As imagens já existentes foram produzidas automaticamente por
+\texttt{tools/capturas.c}, que executa as operações do deque e chama
+a mesma função de desenho usada na interface. Elas mostram os estados
+finais das operações, não uma sessão manual no Windows. O destaque
+vermelho de remoção aparece apenas durante a animação; o nó já não
+está presente nas imagens finais.
+
+\captura[0.68]{13-animacao-insercao.png}{Quadro intermediário da inserção de 4
+no início de [1, 2, 3]. O novo nó entra pela esquerda.}
+\captura[0.68]{14-animacao-remocao.png}{Quadro intermediário da remoção de 4
+do fim de [1, 2, 3, 4]. O nó removido sai pela direita.}
+
+\clearpage
+\subsection{Inserir no início}
+\captura{01-inserir-inicio-7.png}{Antes: vazio. Inserir 7 no início.
+Resultado: [7]. O único nó é início e fim.}
+\captura{02-inserir-inicio-3.png}{Antes: [7]. Inserir 3 no início.
+Resultado: [3, 7].}
+\captura{03-inserir-inicio-9.png}{Antes: [3, 7]. Inserir 9 no início.
+Resultado: [9, 3, 7].}
+
+\clearpage
+\subsection{Inserir no fim}
+\captura{04-inserir-fim-12.png}{Antes: [9, 3, 7]. Inserir 12 no fim.
+Resultado: [9, 3, 7, 12].}
+\captura{05-inserir-fim-5.png}{Antes: [9, 3, 7, 12]. Inserir 5 no fim.
+Resultado: [9, 3, 7, 12, 5].}
+\captura{06-inserir-fim-1.png}{Antes: [9, 3, 7, 12, 5]. Inserir 1 no fim.
+Resultado: [9, 3, 7, 12, 5, 1].}
+
+\clearpage
+\subsection{Remover do início}
+\captura{07-remover-inicio-9.png}{Antes: [9, 3, 7, 12, 5, 1]. Remover do início:
+sai 9. Resultado: [3, 7, 12, 5, 1].}
+\captura{08-remover-inicio-3.png}{Antes: [3, 7, 12, 5, 1]. Remover do início:
+sai 3. Resultado: [7, 12, 5, 1].}
+\captura{09-remover-inicio-7.png}{Antes: [7, 12, 5, 1]. Remover do início:
+sai 7. Resultado: [12, 5, 1].}
+
+\clearpage
+\subsection{Remover do fim}
+\captura{10-remover-fim-1.png}{Antes: [12, 5, 1]. Remover do fim:
+sai 1. Resultado: [12, 5].}
+\captura{11-remover-fim-5.png}{Antes: [12, 5]. Remover do fim:
+sai 5. Resultado: [12].}
+\captura{12-remover-fim-12.png}{Antes: [12]. Remover do fim:
+sai 12. Resultado: vazio.}
+
+\end{document}
